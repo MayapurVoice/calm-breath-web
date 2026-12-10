@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calm Breath</title>
+<meta name="description" content="A simple, calming breathing guide. No ads, no account, works offline.">
+<meta name="theme-color" content="#0B1E26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Calm Breath">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --night:#0B1E26; --deep:#12313A; --glow:#3E9C97; --mist:#8FD3C8;
+  --ink:#E6F2F0; --muted:#8FA9A8; --soft:#F2B8A8;
+  --line:rgba(143,211,200,.18);
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--night);color:var(--ink);overflow:hidden;
+  font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* sky */
+#sky{position:fixed;inset:0;z-index:0;
+  background:linear-gradient(to bottom,#0B1E26 0%,#12313A 50%,#4A4B57 78%,#8A6460 92%,#B98A6E 100%)}
+#glow,#disc{position:fixed;z-index:1;border-radius:50%;pointer-events:none;left:0;top:0;opacity:0;transition:opacity .4s}
+#glow{background:radial-gradient(closest-side,rgba(242,184,168,.5),rgba(242,184,168,.18) 45%,rgba(242,184,168,0) 100%);
+  animation:pulse 7s ease-in-out infinite alternate}
+#disc{background:radial-gradient(closest-side,rgba(255,226,190,.35) 0,rgba(255,214,170,.35) 85%,rgba(255,214,170,0) 100%)}
+@keyframes pulse{from{transform:scale(.9)}to{transform:scale(1)}}
+
+/* main */
+#app{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column}
+#gear{position:absolute;top:calc(14px + var(--safe-t));right:14px;width:46px;height:46px;border-radius:50%;border:0;
+  background:rgba(18,49,58,.55);display:grid;place-items:center;z-index:3}
+#gear svg{width:24px;height:24px;stroke:var(--mist);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding:0 20px}
+#orbwrap{position:relative;width:min(72vw,300px,40vh);aspect-ratio:1;transform:translateY(-48px);margin-bottom:50px}
+#orb{position:absolute;inset:0;transform:scale(.58);will-change:transform}
+#orb i{position:absolute;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+#h2{width:98.8%;height:98.8%;background:rgba(62,156,151,.10)}
+#h1{width:87.4%;height:87.4%;background:rgba(62,156,151,.16)}
+#core{width:76%;height:76%;background:radial-gradient(circle at 38% 32%,#6FC7BC 0%,#3E9C97 55%,#2C7A78 100%);
+  box-shadow:0 0 40px rgba(62,156,151,.35)}
+#orbtext{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+#label{font-size:22px;font-weight:500;color:#F3FBF9;letter-spacing:.2px}
+#orbtext.idle #count{display:none}
+#count{font-size:46px;font-weight:300;line-height:1.05;min-height:48px;color:#F3FBF9}
+#summary{font-size:15px;color:#CFE3E0;text-shadow:0 1px 6px rgba(11,30,38,.55);transform:translateY(-48px);height:22px;margin-top:18px;text-align:center;white-space:pre}
+#begin{transform:translateY(-48px);height:56px;min-width:200px;padding:0 40px;border-radius:28px;border:0;
+  background:var(--glow);color:#fff;font-size:19px;font-weight:600;letter-spacing:.3px;box-shadow:0 6px 22px rgba(0,0,0,.25)}
+#begin:active{filter:brightness(.92)}
+#foot{height:calc(90px + var(--safe-b));padding-bottom:var(--safe-b);display:flex;align-items:center;justify-content:center;
+  color:var(--soft);opacity:.85;font-size:17px;letter-spacing:.3px}
+
+/* settings sheet */
+#scrim{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+#scrim.open{opacity:1;pointer-events:auto}
+#sheet{position:fixed;z-index:6;left:50%;bottom:0;width:min(100%,520px);max-height:92dvh;transform:translate(-50%,102%);
+  transition:transform .3s ease;background:#0F2A33;border-radius:24px 24px 0 0;display:flex;flex-direction:column;
+  box-shadow:0 -10px 40px rgba(0,0,0,.4);visibility:hidden}
+#sheet.open{transform:translate(-50%,0);visibility:visible}
+.shead{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 6px}
+.shead h2{margin:0;font-size:22px;font-weight:600}
+#close{width:40px;height:40px;border-radius:50%;border:0;background:rgba(143,211,200,.12);font-size:24px;line-height:1}
+.sbody{overflow-y:auto;padding:4px 20px calc(18px + var(--safe-b));-webkit-overflow-scrolling:touch}
+.sbody h3{margin:22px 0 10px;font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mist);font-weight:600}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pbtn{height:58px;border-radius:14px;border:1.5px solid var(--line);background:rgba(18,49,58,.7);padding:0 4px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.pbtn span{display:block;max-width:100%;overflow:hidden;white-space:nowrap;font-size:17px;font-weight:600}
+.pbtn small{display:block;font-size:12px;color:var(--muted);margin-top:1px;white-space:nowrap}
+.pbtn.on{background:var(--glow);border-color:var(--glow);color:#fff}
+.pbtn.on small{color:#E6F7F4}
+.row{display:grid;grid-template-columns:78px 1fr 54px;align-items:center;gap:10px;margin-top:8px}
+.row.vol{grid-template-columns:1fr 54px}
+.row.vol label{grid-column:1/-1;font-size:16px}
+.row label{font-size:16px}
+.num{width:54px;height:40px;text-align:center;font-size:17px;border-radius:10px;border:1.5px solid var(--line);
+  background:rgba(18,49,58,.7);color:var(--ink);font-family:inherit}
+.num:disabled{opacity:.4}
+.pct{width:54px;text-align:right;color:var(--muted);font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(143,211,200,.28)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(143,211,200,.28)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--mist);margin-top:-10px;border:0}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--mist);border:0}
+input[type=range]:disabled{opacity:.35}
+.switch{display:flex;align-items:center;justify-content:space-between;font-size:17px;margin-top:2px}
+.switch input{appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:15px;background:rgba(143,211,200,.25);position:relative;transition:background .2s;margin:0}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#dfeeee;transition:transform .2s}
+.switch input:checked{background:var(--glow)}
+.switch input:checked::after{transform:translateX(22px)}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.4}
+.btn2{height:46px;padding:0 18px;border-radius:14px;border:1.5px solid var(--line);background:rgba(18,49,58,.7);font-size:16px}
+.fname{font-size:15px;color:var(--ink);margin:10px 0 0;word-break:break-all}
+.err{color:var(--soft);font-size:14px;margin-top:8px;min-height:0}
+.sfoot{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+.scredit{text-align:center;color:var(--soft);opacity:.85;font-size:17px;margin:14px 0 6px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){#glow{animation:none}}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div id="glow"></div>
+<div id="disc"></div>
+
+<div id="app">
+  <button id="gear" aria-label="Settings">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+  <main id="stage">
+    <div id="orbwrap">
+      <div id="orb"><i id="h2"></i><i id="h1"></i><i id="core"></i></div>
+      <div id="orbtext" class="idle"><div id="label">Ready</div><div id="count"></div></div>
+    </div>
+    <button id="begin">Begin</button>
+    <div id="summary"></div>
+  </main>
+  <footer id="foot">Courtesy - Mayapur Voice</footer>
+</div>
+
+<div id="scrim"></div>
+<aside id="sheet" role="dialog" aria-modal="true" aria-label="Settings" aria-hidden="true">
+  <div class="shead"><h2>Settings</h2><button id="close" aria-label="Close">&times;</button></div>
+  <div class="sbody">
+    <h3>Breathing</h3>
+    <div id="presets" class="presets"></div>
+    <div id="timings"></div>
+
+    <h3>Guidance sounds</h3>
+    <label class="switch"><span>Sound guidance</span><input type="checkbox" id="g-on"></label>
+    <div id="g-vol" class="row vol"><label for="g-range">Volume</label><input type="range" id="g-range" min="0" max="100"><span class="pct" id="g-pct"></span></div>
+    <p class="hint">A soft tone follows each breath, then a short beep marks the change, so you can close your eyes.</p>
+
+    <h3>Background sound</h3>
+    <div id="nature"></div>
+
+    <h3>Your audio</h3>
+    <button class="btn2" id="pick">Choose MP3 or WAV file</button>
+    <input type="file" id="file" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav" class="hide">
+    <div class="fname hide" id="fname"></div>
+    <div id="c-vol" class="row vol hide"><label for="c-range">Volume</label><input type="range" id="c-range" min="0" max="100"><span class="pct" id="c-pct"></span></div>
+    <button class="btn2 hide" id="remove" style="margin-top:12px">Remove</button>
+    <div class="err" id="err"></div>
+    <p class="hint">Your file stays on this device, in this browser. It is never uploaded.</p>
+
+    <div class="sfoot">No ads. No account. Works fully offline. &nbsp;·&nbsp; v1.0 web</div>
+    <div class="scredit">Courtesy - Mayapur Voice</div>
+  </div>
+</aside>
+
+<script>
+'use strict';
+/* ---------- helpers & settings ---------- */
+const $ = s => document.querySelector(s);
+const KEY = 'calmbreath.settings.v1';
+const REST = 0.58;
+const GAP_MS = 500;
+const LIM = { i:[1,18], h:[0,18], e:[1,18] };
+const PRESETS = [[4,0,4],[4,0,8],[4,8,4]];
+const NATURE = [['river','Flowing river'],['ocean','Ocean waves'],['wind','Wind'],['stream','Stream']];
+const DEF = { inhale:4, hold:0, exhale:4, customActive:false, customInhale:4, customHold:2, customExhale:6,
+  cuesEnabled:true, cueVolume:.5, nature:{river:0,ocean:0,wind:0,stream:0}, customName:null, customVolume:.6 };
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+
+function loadSettings(){
+  const s = JSON.parse(JSON.stringify(DEF));
+  try{
+    const j = JSON.parse(localStorage.getItem(KEY) || '{}');
+    for (const k in DEF){
+      if (k === 'nature'){ if (j.nature) for (const n in DEF.nature) if (typeof j.nature[n] === 'number') s.nature[n] = clamp(j.nature[n],0,1); }
+      else if (typeof j[k] === typeof DEF[k] || (k === 'customName' && typeof j[k] === 'string')) s[k] = j[k];
+    }
+  }catch(e){}
+  s.inhale = clamp(s.inhale|0,1,18); s.hold = clamp(s.hold|0,0,18); s.exhale = clamp(s.exhale|0,1,18);
+  s.customInhale = clamp(s.customInhale|0,1,18); s.customHold = clamp(s.customHold|0,0,18); s.customExhale = clamp(s.customExhale|0,1,18);
+  return s;
+}
+let st = loadSettings();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
+function timings(){
+  return st.customActive ? {i:st.customInhale,h:st.customHold,e:st.customExhale} : {i:st.inhale,h:st.hold,e:st.exhale};
+}
+
+/* ---------- audio: context ---------- */
+let ctx = null;
+function ensureCtx(){
+  if (!ctx){
+    try{ if (navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(()=>{});
+  return ctx;
+}
+
+/* ---------- audio: background sound (AudioWorklet) ---------- */
+function natureWorklet(){
+  class P extends AudioWorkletProcessor{
+    constructor(o){
+      super();
+      this.v = (o.processorOptions && o.processorOptions.vols) || [0,0,0,0];
+      this.run = true;
+      this.g = [0,0,0,0];
+      this.k = Math.sqrt(sampleRate/22050);
+      this.t = 0;
+      const A = fc => 1 - Math.exp(-2*Math.PI*fc/sampleRate);
+      this.aB = A(1800); this.aR = A(120); this.aH = A(4000); this.aS = A(3000);
+      this.s = {body:0,rumble:0,oc:0,hiss:0,base:0, rl:0,rb:0, wl:0,wb:0, sl:0,sb:0};
+      this.port.onmessage = e => {
+        if (e.data.vols) this.v = e.data.vols;
+        if ('run' in e.data) this.run = e.data.run;
+      };
+    }
+    process(inputs, outputs){
+      const out = outputs[0], L = out[0], R = out[1] || out[0];
+      if (!this.run){ L.fill(0); if (R !== L) R.fill(0); return true; }
+      const s = this.s, sr = sampleRate, T = 2*Math.PI, dt = 1/sr;
+      for (let n = 0; n < L.length; n++){
+        const w = (Math.random()*2 - 1) * this.k;
+        const t = this.t; this.t += dt;
+        // smooth gains (about 22 ms)
+        for (let i = 0; i < 4; i++){ const tg = this.v[i]*this.v[i]; this.g[i] += (tg - this.g[i]) * 0.001; }
+        let mix = 0;
+        // river
+        if (this.g[0] > 1e-5){
+          s.body += this.aB*(w - s.body); s.rumble += this.aR*(w - s.rumble);
+          const f = 2*Math.sin(Math.PI*(900 + 500*Math.sin(T*0.13*t))/sr);
+          s.rl += f*s.rb; const hi = w - s.rl - s.rb/0.9; s.rb += f*hi;
+          const swell = 0.85 + 0.15*Math.sin(T*0.17*t);
+          mix += this.g[0] * ((s.body - s.rumble) + s.rb*0.2) * swell * 0.55;
+        }
+        // ocean
+        if (this.g[1] > 1e-5){
+          s.oc += this.aR*(w - s.oc); s.hiss += this.aH*(w - s.hiss);
+          const sw = 0.5 + 0.5*Math.sin(T*t/9 - 1.5708);
+          const crest = sw*sw*sw;
+          mix += this.g[1] * (s.oc*2.6*sw + (w - s.hiss)*0.5*crest*0.35) * 1.0;
+        }
+        // wind
+        if (this.g[2] > 1e-5){
+          const m = 0.5 + 0.25*Math.sin(T*0.11*t) + 0.25*Math.sin(T*0.037*t + 1);
+          const f = 2*Math.sin(Math.PI*(350 + 250*m)/sr);
+          s.wl += f*s.wb; const hi = w - s.wl - s.wb/1.2; s.wb += f*hi;
+          mix += this.g[2] * s.wb * 1.5 * (0.3 + 0.7*m) * 0.8;
+        }
+        // stream
+        if (this.g[3] > 1e-5){
+          const mod = 0.5 + 0.5*Math.sin(T*2.3*t + 3*Math.sin(T*0.31*t));
+          const f = 2*Math.sin(Math.PI*(2400 + 600*Math.sin(T*0.7*t))/sr);
+          s.sl += f*s.sb; const hi = w - s.sl - s.sb/2; s.sb += f*hi;
+          s.base += this.aS*(w - s.base);
+          mix += this.g[3] * (s.sb*0.55*(0.45 + 0.55*mod) + s.base*0.25) * 0.5;
+        }
+        const y = Math.tanh(mix) * 0.9;
+        L[n] = y; if (R !== L) R[n] = y;
+      }
+      return true;
+    }
+  }
+  registerProcessor('nature', P);
+}
+const WORKLET_SRC = '(' + natureWorklet.toString() + ')()';
+const natVols = () => NATURE.map(n => st.nature[n[0]]);
+const nat = { node:null, master:null, loading:null, on:false };
+
+async function natStart(){
+  const c = ensureCtx(); if (!c || !c.audioWorklet) return;
+  nat.on = true;
+  if (!nat.node){
+    if (!nat.loading){
+      nat.loading = (async () => {
+        const url = URL.createObjectURL(new Blob([WORKLET_SRC], {type:'text/javascript'}));
+        await c.audioWorklet.addModule(url);
+        const node = new AudioWorkletNode(c, 'nature', {numberOfInputs:0, outputChannelCount:[2], processorOptions:{vols:natVols()}});
+        const m = c.createGain(); m.gain.value = 0;
+        node.connect(m); m.connect(c.destination);
+        nat.node = node; nat.master = m;
+      })().catch(e => { console.warn('background sound unavailable', e); nat.loading = null; });
+    }
+    await nat.loading;
+  }
+  if (!nat.node || !nat.on) return;
+  nat.node.port.postMessage({run:true, vols:natVols()});
+  nat.master.gain.cancelScheduledValues(c.currentTime);
+  nat.master.gain.setTargetAtTime(1, c.currentTime, 0.4);
+}
+function natStop(){
+  nat.on = false;
+  if (!nat.node) return;
+  const c = ctx;
+  nat.master.gain.cancelScheduledValues(c.currentTime);
+  nat.master.gain.setTargetAtTime(0, c.currentTime, 0.15);
+  setTimeout(() => { if (!nat.on && nat.node) nat.node.port.postMessage({run:false}); }, 1200);
+}
+function natSend(){ if (nat.node) nat.node.port.postMessage({vols:natVols()}); }
+
+/* ---------- audio: guidance tones & beeps ---------- */
+let cueLive = [];
+function playTone(phase, seconds){
+  const c = ensureCtx(); if (!c) return;
+  const dur = Math.max(0.3, seconds - 0.35);
+  const now = c.currentTime + 0.02;
+  const vol = st.cueVolume * st.cueVolume;
+  const [f0, f1] = phase === 'in' ? [262, 392] : phase === 'out' ? [392, 262] : [330, 330];
+  const g = c.createGain(); g.connect(c.destination);
+  const fade = Math.min(0.25, dur/3);
+  const N = 64, env = new Float32Array(N);
+  for (let i = 0; i < N; i++){
+    const x = i/(N-1), tt = x*dur;
+    const a = clamp(tt/fade,0,1), b = clamp((dur-tt)/fade,0,1);
+    const sm = z => z*z*(3-2*z);
+    env[i] = 0.32 * vol * sm(a) * sm(b);
+  }
+  g.gain.setValueAtTime(0, now);
+  g.gain.setValueCurveAtTime(env, now, dur);
+  const oscs = [];
+  [[1,1],[2,0.2]].forEach(([mul,amp]) => {
+    const o = c.createOscillator(); o.type = 'sine';
+    const og = c.createGain(); og.gain.value = amp;
+    if (f0 !== f1){
+      const cv = new Float32Array(N);
+      for (let i = 0; i < N; i++){ const x = i/(N-1), e = 0.5 - 0.5*Math.cos(Math.PI*x); cv[i] = (f0 + (f1-f0)*e)*mul; }
+      o.frequency.setValueCurveAtTime(cv, now, dur);
+    } else o.frequency.value = f0*mul;
+    o.connect(og); og.connect(g); o.start(now); o.stop(now + dur + 0.1);
+    oscs.push(o);
+  });
+  const rec = {g, oscs};
+  cueLive.push(rec);
+  oscs[0].onended = () => { cueLive = cueLive.filter(r => r !== rec); try{ g.disconnect(); }catch(e){} };
+}
+function beep(phase){
+  const c = ensureCtx(); if (!c) return;
+  const now = c.currentTime + 0.005, vol = st.cueVolume * st.cueVolume;
+  const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = phase === 'out' ? 587 : 784;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.5*vol, now + 0.008);
+  g.gain.setTargetAtTime(0, now + 0.008, 0.09);
+  o.connect(g); g.connect(c.destination); o.start(now); o.stop(now + 0.45);
+  const rec = {g, oscs:[o]}; cueLive.push(rec);
+  o.onended = () => { cueLive = cueLive.filter(r => r !== rec); try{ g.disconnect(); }catch(e){} };
+}
+function cuesStopAll(){
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  cueLive.forEach(r => {
+    try{ r.g.gain.cancelScheduledValues(t); r.g.gain.setTargetAtTime(0, t, 0.02); r.oscs.forEach(o => o.stop(t + 0.12)); }catch(e){}
+  });
+}
+
+/* ---------- audio: your own file ---------- */
+const ca = { el:null, src:null, gain:null, url:null };
+function caClear(){
+  if (ca.el){ try{ ca.el.pause(); }catch(e){} }
+  try{ if (ca.src) ca.src.disconnect(); if (ca.gain) ca.gain.disconnect(); }catch(e){}
+  if (ca.url) URL.revokeObjectURL(ca.url);
+  ca.el = ca.src = ca.gain = ca.url = null;
+}
+function caLoad(blob){
+  caClear();
+  const el = new Audio(); el.loop = true; el.preload = 'auto';
+  ca.url = URL.createObjectURL(blob); el.src = ca.url; ca.el = el;
+}
+function caSetPlaying(p){
+  if (!ca.el) return;
+  if (p){
+    const c = ensureCtx(); if (!c) return;
+    if (!ca.src){ ca.src = c.createMediaElementSource(ca.el); ca.gain = c.createGain(); ca.src.connect(ca.gain); ca.gain.connect(c.destination); }
+    ca.gain.gain.value = st.customVolume;
+    ca.el.play().catch(()=>{});
+  } else ca.el.pause();
+}
+const DB = 'calmbreath';
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k){ const d = await idb(); return new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbSet(k, v){ const d = await idb(); return new Promise((res, rej) => { const tx = d.transaction('kv','readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+async function idbDel(k){ const d = await idb(); return new Promise((res, rej) => { const tx = d.transaction('kv','readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+
+/* ---------- ambient control (same rules as the Android app) ---------- */
+let settingsOpen = false, previewTouched = false;
+function refreshAmbient(){
+  const visible = document.visibilityState === 'visible';
+  const active = visible && (S.on || (settingsOpen && previewTouched));
+  const wantNature = active && natVols().some(v => v > 0.001);
+  if (wantNature) natStart(); else if (nat.on) natStop();
+  caSetPlaying(active && !!ca.el && st.customVolume > 0.001);
+}
+
+/* ---------- session ---------- */
+const S = { on:false, token:0, cycles:0, cancel:[] };
+let wakeLock = null;
+const label = $('#label'), count = $('#count'), orb = $('#orb'), summary = $('#summary'), beginBtn = $('#begin');
+function sleep(ms){
+  return new Promise(r => { const t = setTimeout(r, Math.max(0, ms)); S.cancel.push(() => { clearTimeout(t); r(); }); });
+}
+function orbTo(scale, secs){
+  orb.style.transition = 'transform ' + secs + 's cubic-bezier(.37,0,.63,1)';
+  orb.style.transform = 'scale(' + scale + ')';
+}
+function renderSummary(){
+  if (S.on){ summary.textContent = 'Breath ' + (S.cycles + 1); return; }
+  const t = timings();
+  summary.textContent = 'In ' + t.i + 's' + (t.h > 0 ? '  ·  Hold ' + t.h + 's' : '') + '  ·  Out ' + t.e + 's';
+}
+async function wakeOn(){ try{ if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); }catch(e){} }
+function wakeOff(){ try{ if (wakeLock) wakeLock.release(); }catch(e){} wakeLock = null; }
+
+function startSession(){
+  if (S.on) return;
+  ensureCtx();
+  S.on = true; S.cycles = 0; const tk = ++S.token;
+  beginBtn.textContent = 'Stop'; $('#orbtext').classList.remove('idle');
+  renderSummary(); wakeOn(); refreshAmbient();
+  loop(tk);
+}
+function stopSession(){
+  if (!S.on) return;
+  S.on = false; S.token++;
+  const c = S.cancel; S.cancel = []; c.forEach(f => f());
+  cuesStopAll();
+  label.textContent = 'Ready'; count.textContent = '';
+  orbTo(REST, 0.8);
+  beginBtn.textContent = 'Begin'; $('#orbtext').classList.add('idle');
+  renderSummary(); wakeOff(); refreshAmbient();
+}
+async function phase(ph, secs, tk){
+  label.textContent = ph === 'in' ? 'Breathe in' : ph === 'hold' ? 'Hold' : 'Breathe out';
+  if (ph === 'in') orbTo(1, secs); else if (ph === 'out') orbTo(REST, secs);
+  if (st.cuesEnabled) playTone(ph, secs);
+  const t0 = performance.now();
+  for (let i = 0; i < secs; i++){
+    count.textContent = ph === 'in' ? (i + 1) : (secs - i);
+    if (i === secs - 1 && st.cuesEnabled){
+      const bt = setTimeout(() => { if (S.token === tk) beep(ph); }, Math.max(0, t0 + secs*1000 - 250 - performance.now()));
+      S.cancel.push(() => clearTimeout(bt));
+    }
+    await sleep(t0 + (i + 1)*1000 - performance.now());
+    if (S.token !== tk) return false;
+  }
+  return true;
+}
+async function loop(tk){
+  while (S.token === tk){
+    for (const ph of ['in','hold','out']){
+      const t = timings();
+      const secs = ph === 'in' ? t.i : ph === 'hold' ? t.h : t.e;
+      if (secs <= 0) continue;
+      if (!(await phase(ph, secs, tk))) return;
+    }
+    S.cycles++; renderSummary();
+    count.textContent = '';
+    if (S.token !== tk) return;
+    await sleep(GAP_MS);
+    if (S.token !== tk) return;
+  }
+}
+beginBtn.addEventListener('click', () => S.on ? stopSession() : startSession());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') stopSession(); refreshAmbient(); });
+window.addEventListener('pagehide', stopSession);
+
+/* ---------- sunrise layout ---------- */
+function layoutSun(){
+  const W = innerWidth, H = innerHeight;
+  const r = beginBtn.getBoundingClientRect();
+  const y = r.top - 35, x = W/2; // visible top of the Begin button, minus 35
+  const gr = Math.min(H*0.55, 560), dr = 0.13*Math.min(W,480);
+  const glow = $('#glow'), disc = $('#disc');
+  glow.style.width = glow.style.height = (gr*2) + 'px';
+  glow.style.left = (x - gr) + 'px'; glow.style.top = (y - gr) + 'px';
+  disc.style.width = disc.style.height = (dr*2) + 'px';
+  disc.style.left = (x - dr) + 'px'; disc.style.top = (y - dr) + 'px';
+  glow.style.opacity = disc.style.opacity = 1;
+}
+
+/* ---------- settings sheet ---------- */
+const sheet = $('#sheet'), scrim = $('#scrim');
+function fit(el){
+  el.style.fontSize = '';
+  let fs = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollWidth > el.clientWidth && fs > 9){ fs -= 0.5; el.style.fontSize = fs + 'px'; }
+}
+function buildPresets(){
+  const box = $('#presets'); box.innerHTML = '';
+  const t = timings();
+  PRESETS.forEach(p => {
+    const b = document.createElement('button'); b.className = 'pbtn';
+    b.innerHTML = '<span>' + p.join('-') + '</span>';
+    if (!st.customActive && st.inhale === p[0] && st.hold === p[1] && st.exhale === p[2]) b.classList.add('on');
+    b.onclick = () => { st.customActive = false; st.inhale = p[0]; st.hold = p[1]; st.exhale = p[2]; save(); syncSheet(); renderSummary(); };
+    box.appendChild(b);
+  });
+  const c = document.createElement('button'); c.className = 'pbtn' + (st.customActive ? ' on' : '');
+  c.innerHTML = '<span>Custom</span><small>' + [st.customInhale, st.customHold, st.customExhale].join('-') + '</small>';
+  c.onclick = () => { st.customActive = true; save(); syncSheet(); renderSummary(); };
+  box.appendChild(c);
+  box.querySelectorAll('span').forEach(fit);
+}
+const TROWS = [['i','Inhale'],['h','Hold'],['e','Exhale']];
+function buildTimings(){
+  const box = $('#timings');
+  box.innerHTML = TROWS.map(([k,n]) =>
+    '<div class="row"><label for="r-'+k+'">'+n+'</label><input type="range" id="r-'+k+'" min="'+LIM[k][0]+'" max="'+LIM[k][1]+'">' +
+    '<input class="num" id="n-'+k+'" type="text" inputmode="numeric" maxlength="2" aria-label="'+n+' seconds"></div>').join('');
+  TROWS.forEach(([k]) => {
+    const key = {i:'customInhale',h:'customHold',e:'customExhale'}[k];
+    const apply = v => { if (!st.customActive) return; st[key] = clamp(v, LIM[k][0], LIM[k][1]); save(); syncSheet(true); renderSummary(); };
+    $('#r-'+k).addEventListener('input', e => apply(+e.target.value));
+    const nb = $('#n-'+k);
+    nb.addEventListener('input', () => {
+      nb.value = nb.value.replace(/\D/g,'').slice(0,2);
+      if (nb.value !== '') apply(+nb.value);
+    });
+    nb.addEventListener('change', () => { if (nb.value !== '') apply(+nb.value); nb.value = timings()[k]; syncSheet(); });
+    nb.addEventListener('blur', () => syncSheet());
+  });
+}
+function buildNature(){
+  $('#nature').innerHTML = NATURE.map(([k,n]) =>
+    '<div class="row vol"><label for="v-'+k+'">'+n+'</label><input type="range" id="v-'+k+'" min="0" max="100"><span class="pct" id="p-'+k+'"></span></div>').join('');
+  NATURE.forEach(([k]) => $('#v-'+k).addEventListener('input', e => {
+    st.nature[k] = (+e.target.value)/100; $('#p-'+k).textContent = e.target.value + '%';
+    save(); previewTouched = true; natSend(); refreshAmbient();
+  }));
+}
+function syncSheet(keepFocus){
+  const t = timings(), en = st.customActive;
+  buildPresetsIfNeeded();
+  TROWS.forEach(([k]) => {
+    const r = $('#r-'+k), n = $('#n-'+k);
+    r.disabled = !en; n.disabled = !en;
+    if (+r.value !== t[k]) r.value = t[k];
+    if (document.activeElement !== n) n.value = t[k];
+  });
+  $('#g-on').checked = st.cuesEnabled;
+  $('#g-vol').classList.toggle('hide', !st.cuesEnabled);
+  $('#g-range').value = Math.round(st.cueVolume*100); $('#g-pct').textContent = Math.round(st.cueVolume*100) + '%';
+  NATURE.forEach(([k]) => { $('#v-'+k).value = Math.round(st.nature[k]*100); $('#p-'+k).textContent = Math.round(st.nature[k]*100) + '%'; });
+  const has = !!st.customName;
+  $('#fname').classList.toggle('hide', !has); $('#fname').textContent = has ? st.customName : '';
+  $('#c-vol').classList.toggle('hide', !has); $('#remove').classList.toggle('hide', !has);
+  $('#pick').textContent = has ? 'Choose a different file' : 'Choose MP3 or WAV file';
+  $('#c-range').value = Math.round(st.customVolume*100); $('#c-pct').textContent = Math.round(st.customVolume*100) + '%';
+}
+function buildPresetsIfNeeded(){ buildPresets(); }
+
+$('#g-on').addEventListener('change', e => { st.cuesEnabled = e.target.checked; save(); syncSheet(); });
+$('#g-range').addEventListener('input', e => { st.cueVolume = (+e.target.value)/100; $('#g-pct').textContent = e.target.value + '%'; save(); });
+$('#c-range').addEventListener('input', e => {
+  st.customVolume = (+e.target.value)/100; $('#c-pct').textContent = e.target.value + '%'; save();
+  if (ca.gain) ca.gain.gain.value = st.customVolume;
+  previewTouched = true; refreshAmbient();
+});
+$('#pick').addEventListener('click', () => $('#file').click());
+$('#file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const err = $('#err'); err.textContent = '';
+  const ok = /\.(mp3|wav)$/i.test(f.name) || /^audio\/(mpeg|mp3|wav|x-wav|wave)$/.test(f.type);
+  if (!ok){ err.textContent = 'Please choose an MP3 or WAV file.'; return; }
+  if (f.size > 150*1024*1024){ err.textContent = 'That file is too large (limit 150 MB).'; return; }
+  try{ await idbSet('custom', f); }
+  catch(x){ err.textContent = 'This browser could not store the file, so it will be lost when you close the page.'; }
+  caLoad(f); st.customName = f.name; if (st.customVolume < 0.01) st.customVolume = 0.6; save();
+  syncSheet(); previewTouched = true; ensureCtx(); refreshAmbient();
+});
+$('#remove').addEventListener('click', async () => {
+  caSetPlaying(false); caClear(); st.customName = null; save();
+  try{ await idbDel('custom'); }catch(e){}
+  $('#err').textContent = ''; syncSheet(); refreshAmbient();
+});
+
+function openSheet(){
+  settingsOpen = true; previewTouched = false;
+  stopSession(); refreshAmbient();
+  syncSheet();
+  sheet.classList.add('open'); scrim.classList.add('open'); sheet.setAttribute('aria-hidden','false');
+  requestAnimationFrame(() => $('#presets').querySelectorAll('span').forEach(fit));
+}
+function closeSheet(){
+  settingsOpen = false; previewTouched = false;
+  sheet.classList.remove('open'); scrim.classList.remove('open'); sheet.setAttribute('aria-hidden','true');
+  refreshAmbient(); renderSummary();
+}
+$('#gear').addEventListener('click', openSheet);
+$('#close').addEventListener('click', closeSheet);
+scrim.addEventListener('click', closeSheet);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && settingsOpen) closeSheet(); });
+
+/* ---------- boot ---------- */
+buildTimings(); buildNature(); syncSheet(); renderSummary();
+orb.style.transform = 'scale(' + REST + ')';
+layoutSun();
+addEventListener('resize', () => { layoutSun(); if (settingsOpen) $('#presets').querySelectorAll('span').forEach(fit); });
+addEventListener('load', layoutSun);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutSun);
+(async () => {
+  try{
+    if (st.customName){
+      const b = await idbGet('custom');
+      if (b) caLoad(b); else { st.customName = null; save(); syncSheet(); }
+    }
+  }catch(e){}
+})();
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+window.CB = { WORKLET_SRC, S, get st(){ return st; }, timings };
+</script>
+</body>
+</html>
