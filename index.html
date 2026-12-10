@@ -49,9 +49,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #core{width:76%;height:76%;background:radial-gradient(circle at 38% 32%,#6FC7BC 0%,#3E9C97 55%,#2C7A78 100%);
   box-shadow:0 0 40px rgba(62,156,151,.35)}
 #orbtext{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
-#label{font-size:22px;font-weight:500;color:#F3FBF9;letter-spacing:.2px}
+#label{font-size:max(13px,calc(var(--w,280px)*.065));white-space:nowrap;font-weight:500;color:#F3FBF9;letter-spacing:.2px}
 #orbtext.idle #count{display:none}
-#count{font-size:46px;font-weight:300;line-height:1.05;min-height:48px;color:#F3FBF9}
+#count{font-size:calc(var(--w,280px)*.15);font-weight:300;line-height:1.05;min-height:1.05em;color:#F3FBF9}
 #summary{font-size:15px;color:#CFE3E0;text-shadow:0 1px 6px rgba(11,30,38,.55);transform:translateY(-48px);height:22px;margin-top:18px;text-align:center;white-space:pre}
 #begin{transform:translateY(-48px);height:56px;min-width:200px;padding:0 40px;border-radius:28px;border:0;
   background:var(--glow);color:#fff;font-size:19px;font-weight:600;letter-spacing:.3px;box-shadow:0 6px 22px rgba(0,0,0,.25)}
@@ -404,26 +404,20 @@ const label = $('#label'), count = $('#count'), orb = $('#orb'), summary = $('#s
 function sleep(ms){
   return new Promise(r => { const t = setTimeout(r, Math.max(0, ms)); S.cancel.push(() => { clearTimeout(t); r(); }); });
 }
-let orbAnim = null;
-function curScale(){
-  const m = getComputedStyle(orb).transform;
-  const v = m && m !== 'none' ? parseFloat(m.slice(m.indexOf('(') + 1)) : 1;
-  return isFinite(v) && v > 0 ? v : REST;
+let orbS = REST, orbA = null, orbRaf = 0;
+function setScale(v){ orbS = v; orb.style.transform = 'scale(' + v + ')'; }
+function orbTick(now){
+  orbRaf = 0;
+  if (!orbA) return;
+  let p = (now - orbA.t0) / orbA.dur;
+  if (p >= 1){ setScale(orbA.to); orbA = null; return; }
+  p = Math.max(0, p);
+  setScale(orbA.from + (orbA.to - orbA.from) * (0.5 - 0.5*Math.cos(Math.PI*p)));
+  orbRaf = requestAnimationFrame(orbTick);
 }
 function orbTo(scale, secs){
-  if (!orb.animate){
-    orb.style.transition = 'transform ' + secs + 's cubic-bezier(.37,0,.63,1)';
-    orb.style.transform = 'scale(' + scale + ')'; return;
-  }
-  const from = curScale();
-  if (orbAnim){ orbAnim.cancel(); orbAnim = null; }
-  orb.style.transition = 'none';
-  orb.style.transform = 'scale(' + from + ')';
-  const a = orb.animate(
-    [{ transform: 'scale(' + from + ')' }, { transform: 'scale(' + scale + ')' }],
-    { duration: Math.max(50, secs*1000), easing: 'cubic-bezier(.37,0,.63,1)', fill: 'forwards' });
-  orbAnim = a;
-  a.onfinish = () => { if (orbAnim === a){ orb.style.transform = 'scale(' + scale + ')'; a.cancel(); orbAnim = null; } };
+  orbA = { from: orbS, to: scale, t0: performance.now(), dur: Math.max(50, secs*1000) };
+  if (!orbRaf) orbRaf = requestAnimationFrame(orbTick);
 }
 function renderSummary(){
   if (S.on){ summary.textContent = 'Breath ' + (S.cycles + 1); return; }
@@ -488,6 +482,7 @@ window.addEventListener('pagehide', stopSession);
 
 /* ---------- sunrise layout ---------- */
 function layoutSun(){
+  document.documentElement.style.setProperty('--w', $('#orbwrap').clientWidth + 'px');
   const W = innerWidth, H = innerHeight;
   const r = beginBtn.getBoundingClientRect();
   const y = r.top - 35, x = W/2; // visible top of the Begin button, minus 35
@@ -615,7 +610,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && settingsOp
 
 /* ---------- boot ---------- */
 buildTimings(); buildNature(); syncSheet(); renderSummary();
-orb.style.transform = 'scale(' + REST + ')';
+setScale(REST);
 layoutSun();
 addEventListener('resize', () => { layoutSun(); if (settingsOpen) $('#presets').querySelectorAll('span').forEach(fit); });
 addEventListener('load', layoutSun);
