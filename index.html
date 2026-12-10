@@ -404,9 +404,26 @@ const label = $('#label'), count = $('#count'), orb = $('#orb'), summary = $('#s
 function sleep(ms){
   return new Promise(r => { const t = setTimeout(r, Math.max(0, ms)); S.cancel.push(() => { clearTimeout(t); r(); }); });
 }
+let orbAnim = null;
+function curScale(){
+  const m = getComputedStyle(orb).transform;
+  const v = m && m !== 'none' ? parseFloat(m.slice(m.indexOf('(') + 1)) : 1;
+  return isFinite(v) && v > 0 ? v : REST;
+}
 function orbTo(scale, secs){
-  orb.style.transition = 'transform ' + secs + 's cubic-bezier(.37,0,.63,1)';
-  orb.style.transform = 'scale(' + scale + ')';
+  if (!orb.animate){
+    orb.style.transition = 'transform ' + secs + 's cubic-bezier(.37,0,.63,1)';
+    orb.style.transform = 'scale(' + scale + ')'; return;
+  }
+  const from = curScale();
+  if (orbAnim){ orbAnim.cancel(); orbAnim = null; }
+  orb.style.transition = 'none';
+  orb.style.transform = 'scale(' + from + ')';
+  const a = orb.animate(
+    [{ transform: 'scale(' + from + ')' }, { transform: 'scale(' + scale + ')' }],
+    { duration: Math.max(50, secs*1000), easing: 'cubic-bezier(.37,0,.63,1)', fill: 'forwards' });
+  orbAnim = a;
+  a.onfinish = () => { if (orbAnim === a){ orb.style.transform = 'scale(' + scale + ')'; a.cancel(); orbAnim = null; } };
 }
 function renderSummary(){
   if (S.on){ summary.textContent = 'Breath ' + (S.cycles + 1); return; }
